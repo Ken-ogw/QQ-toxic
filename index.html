@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>中毒物質DB検索</title>
+<meta name="claude:search" content="中毒物質データベースの検索ツール。成分名・一般名・英名・添付文書の販売名を入力すると、収載物質の臨床所見、治療、透析・体外除去（EXTRIP推奨）、薬物動態、出典を表示する。カテゴリで絞り込みでき、スマートフォンでも使える辞書型の検索画面。">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#070f26);--panel:light-dark(#fff,#0f1a3a);--ink:light-dark(#10131a,#e8ecf6);--mut:light-dark(#5a6275,#9aa4bd);--line:light-dark(#dde2ee,#22305a);--band:#0b1f4b;--acc:#e0115f;--accbg:light-dark(#fde7ef,#3a0f24);--q:light-dark(#f1f3f8,#14214a);--warn:light-dark(#8a5a00,#f3c25b);--warnbg:light-dark(#fff4d6,#2e2408)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+header{background:var(--band);color:#fff;padding:20px max(4vw,16px) 18px}
+header h1{margin:0 0 4px;font-size:clamp(24px,5vw,34px);line-height:1.1}
+header p{margin:0 0 14px;color:#c7d0e6;font-size:14px}
+header #tnote{margin:8px 0 0;font-size:13px;color:#9fb0d4;max-width:900px}
+.sb{display:flex;gap:8px;max-width:900px}
+#q{flex:1;font-size:17px;padding:12px 14px;border-radius:10px;border:2px solid transparent;background:#fff;color:#10131a;min-height:48px}
+#q:focus{outline:none;border-color:var(--acc)}
+#clr{min-width:48px;border:0;border-radius:10px;background:#24386b;color:#fff;font-size:15px;cursor:pointer}
+.cats{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;max-width:900px}
+.cats button{border:1px solid #3a4f86;background:transparent;color:#dfe5f3;border-radius:999px;padding:6px 12px;font-size:14px;min-height:36px;cursor:pointer}
+.cats button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+main{max-width:1000px;margin:0 auto;padding:16px max(4vw,16px) 48px}
+.info{font-size:14px;color:var(--mut);margin:4px 0 12px}
+.fb{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:8px 12px;font-size:14px;margin-bottom:10px}
+ul.res{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ul.res a{display:block;text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+ul.res a:hover,ul.res a:focus{border-color:var(--acc);outline:none}
+.rn{font-weight:700;font-size:17px}
+.re{color:var(--mut);font-size:14px}
+.why{font-size:13px;color:var(--acc);margin-top:2px}
+.chip{display:inline-block;font-size:12.5px;padding:1px 8px;border-radius:999px;background:var(--q);border:1px solid var(--line);margin:2px 4px 2px 0;white-space:nowrap}
+.st{background:var(--warnbg);color:var(--warn);border-color:transparent}
+.st.ok{background:var(--q);color:var(--ink)}
+#det{display:none}
+.back{display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:0 14px;font-size:15px;cursor:pointer;margin-bottom:12px}
+.dh{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.dh h2{margin:0;font-size:clamp(24px,5vw,32px);line-height:1.15}
+.dh .en{color:var(--mut);margin:2px 0 8px}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px 16px;margin-top:10px;font-size:14px}
+.meta b{display:block;color:var(--mut);font-weight:400;font-size:12.5px}
+nav.jump{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
+nav.jump a{flex:none;font-size:14px;padding:6px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);text-decoration:none}
+section.s{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+section.s>h3{margin:0 0 10px;font-size:19px;display:flex;align-items:center;gap:8px}
+section.s>h3::before{content:"";width:10px;height:10px;border-radius:2px;background:var(--acc);flex:none}
+.empty{color:var(--mut);font-size:14px}
+.qc{border-left:3px solid var(--line);padding:6px 0 6px 12px;margin:0 0 10px}
+.qc .ja{font-size:16px}
+.qc blockquote{margin:4px 0 0;padding:6px 10px;background:var(--q);border-radius:6px;font-size:14px;color:var(--mut);font-style:italic;overflow-wrap:anywhere}
+.qc .tags{margin-top:4px}
+.src{font-size:12.5px;color:var(--acc);text-decoration:none;border-bottom:1px dotted var(--acc);cursor:pointer}
+.note{font-size:13.5px;color:var(--warn);margin-top:3px}
+dl.kv{margin:0;display:grid;grid-template-columns:minmax(7em,12em) minmax(0,1fr);gap:6px 12px}
+dl.kv dt{color:var(--mut);font-size:14px}
+dl.kv dd{margin:0;overflow-wrap:anywhere}
+@media(max-width:560px){dl.kv{grid-template-columns:minmax(0,1fr)}dl.kv dd{margin-bottom:6px}}
+ul.pl{margin:0;padding-left:1.2em}
+ol.srcs{margin:0;padding-left:1.4em;font-size:14.5px}
+ol.srcs li{margin-bottom:8px;overflow-wrap:anywhere}
+ol.srcs li:target{background:var(--accbg);border-radius:6px}
+ol.srcs .lk a{margin-right:10px;font-size:13.5px}
+.pcard{background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.pcard ul{list-style:none;margin:8px 0 0;padding:0}
+.pcard li{padding:4px 0;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.pcard li b{font-weight:400;color:var(--mut);font-size:14px}
+#gate{position:fixed;inset:0;z-index:50;background:var(--band);display:flex;align-items:center;justify-content:center;padding:24px}
+#gate[hidden]{display:none}
+#gform{background:var(--panel);border-radius:14px;padding:22px;max-width:420px;width:100%}
+#gform h2{margin:0 0 8px;font-size:21px}
+#gform p{margin:0 0 14px;font-size:14px;color:var(--mut)}
+#gform p.gn{margin:10px 0 0;font-size:12.5px}
+#gpw{width:100%;font-size:17px;padding:12px 14px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px}
+#gpw:focus{outline:none;border-color:var(--acc)}
+#gremw{display:flex;gap:8px;align-items:center;font-size:14px;margin:12px 0}
+#gok{width:100%;min-height:48px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-size:16px;cursor:pointer}
+#gok[disabled]{opacity:.6}
+#gerr{color:var(--acc);font-size:14px;margin-top:10px;min-height:1.2em}
+.pcard li.ti{background:var(--warnbg)}
+.dose{flex-basis:100%;margin:6px 0 2px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.dose .drow{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:14.5px;padding:2px 0}
+.dose .dlab{flex:none;min-width:6.5em;color:var(--mut);font-size:13px}
+.dose .dval{font-weight:700;font-size:16px}
+.dose .dsub{color:var(--mut);font-size:13px}
+.dose .drow.pkg .dval{color:var(--acc)}
+.dose .bar{position:relative;height:16px;border-radius:8px;background:var(--q);margin:8px 0 4px;overflow:hidden}
+.dose .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--acc);opacity:.85}
+.dose .bar u{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:.55}
+.dose .dq{flex-basis:100%;font-size:13px;color:var(--mut);margin:0 0 2px 6.5em}
+@media(max-width:560px){.dose .dq{margin-left:0}}
+.dose .scale{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+.dose .over{color:var(--acc);font-weight:700}
+.pcard li.ti>a{font-weight:700}
+.dgrp{margin-bottom:12px}
+.dgrp>h4{margin:0 0 6px;font-size:15px;display:inline-block;padding:2px 10px;border-radius:999px;background:var(--accbg);color:var(--acc)}
+.dgrp.an>h4{background:var(--warnbg);color:var(--warn)}
+.pop{font-size:13px;color:var(--mut)}
+.sub{margin:10px 0 6px;font-size:15px;color:var(--mut);font-weight:700}
+#fh{margin:4px 0 10px;font-size:19px}
+nav.tabs{display:flex;gap:8px;margin:0 0 4px}
+nav.tabs button{flex:1;min-height:46px;border-radius:10px;border:1px solid #3a4f86;background:transparent;color:#dfe5f3;font-size:15px;cursor:pointer}
+nav.tabs button[aria-pressed=true]{background:#fff;color:var(--band);border-color:#fff;font-weight:700}
+#find{display:none}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+.fg{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.fg>h4{margin:0 0 6px;font-size:14px;color:var(--mut)}
+.fg .opts{display:flex;flex-wrap:wrap;gap:6px}
+.fg button{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:14.5px;cursor:pointer}
+.fg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.bar button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:15px;cursor:pointer}
+.bar label{display:flex;align-items:center;gap:6px;font-size:14.5px;min-height:44px}
+.tox{background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.tox .rn{font-size:17px;font-weight:700}
+.hit{background:var(--accbg);color:var(--acc);border-color:transparent}
+.miss{opacity:.5}
+details.ev{margin-top:6px}
+details.ev summary{cursor:pointer;font-size:13.5px;color:var(--acc)}
+footer{font-size:13px;color:var(--mut);max-width:1000px;margin:0 auto;padding:0 max(4vw,16px) 32px}
+button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<header>
+<h1>中毒物質DB検索</h1>
+<p id="hd">成分名・商品名・製品名・英名で検索</p>
+<form class="sb" id="f" role="search">
+<input id="q" type="search" placeholder="例：ノルバスク、パブロンゴールド、炭酸リチウム" autocomplete="off" aria-label="検索語">
+<button id="clr" type="button" aria-label="クリア">✕</button>
+</form>
+<div class="cats" id="cats"></div>
+</header>
+<div id="gate" role="dialog" aria-modal="true" aria-labelledby="gttl">
+  <form id="gform">
+    <h2 id="gttl">パスワードを入力</h2>
+    <p>このデータベースは暗号化されています。パスワードを入れるとこの端末の中で復号して読み込みます。</p>
+    <input id="gpw" type="password" autocomplete="current-password" inputmode="text" placeholder="パスワード" aria-describedby="gerr">
+    <label id="gremw"><input id="grem" type="checkbox"> この端末に記憶する（次回から入力不要）</label>
+    <button id="gok" type="submit">開く</button>
+    <div id="gerr" role="alert"></div>
+    <p class="gn">端末に記憶すると、このブラウザを使える人は誤りなく開けます。共用端末ではチェックを外してください。</p>
+  </form>
+</div>
+<main>
+<nav class="tabs" id="tabs"><button type="button" data-v="name" aria-pressed="true">名前・製品名で探す</button><button type="button" data-v="find" aria-pressed="false">所見から被疑物質を探す</button></nav>
+<div id="find">
+<h2 id="fh">観察された所見を選んでください（複数可）</h2>
+<div class="fgrid" id="fsel"></div>
+<div class="bar" id="fpre"></div>
+<div class="bar"><button id="fclr" type="button">選択をすべて解除</button><label><input type="checkbox" id="fall"> 選んだ所見をすべて満たす物質だけ</label><span id="fcount" class="info"></span></div>
+<p class="info" id="forder">並び順：①選んだ所見のうち一致した数が多い順、②同数なら、DB内で該当する物質が少ない所見（絞り込みに効く所見）に一致したものを上位にしています。発生頻度や尤度の推定ではありません。</p>
+<details class="ev"><summary>この検索の根拠と限界</summary><p class="info" id="fnote"></p></details>
+<div id="ftox"></div>
+<ul class="res" id="fres"></ul>
+</div>
+<div id="list">
+<div class="info" id="info">データを読み込んでいます…</div>
+<div id="prod"></div>
+<div id="fbk"></div>
+<ul class="res" id="res"></ul>
+</div>
+<div id="det"></div>
+</main>
+<footer id="ft">
+記載はDBの出典にある内容のみで、出典のない項目は空欄（—）のまま表示しています。引用は原著PDFでの最終照合が済んでいないものがあります（収載状況欄を参照）。OTC製品は、DBの対応表に収載された製品（<span id="npd">30</span>件）のみ製品名で検索でき、成分に展開して表示します。それ以外の製品名は、DBが出典として引いた医療用添付文書の販売名で検索できます。見つからないときは成分名で検索してください。トキシドローム名は、出典が分類名を明記している物質にのみ付いており、大半の物質では空欄です。
+</footer>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60)).replace(/[\s・･\-‐－―_（）()［］\[\]「」『』、，,.。/／®™]/g,'');
+const RS={package_insert_quoted:'添付文書「過量投与」欄から引用',package_insert_checked_no_overdose_section:'添付文書を確認：過量投与の項なし',needs_fulltext_check:'抄録・要約で確認（原著全文で未照合）',literature_quoted:'文献から引用','package_insert_quoted+supplemented':'添付文書から引用＋他文献で補完',no_data_yet:'出典未取得（値なし）',class_level_only:'薬効群・類縁物質の記載のみ'};
+const L={quote:'原文',ja:'和訳',feature_ja:'所見',summary_ja:'要約',source_id:'出典',source_ids:'出典',status:'状態',grade:'等級',strength:'推奨の強さ',population:'対象',type:'種別',class_level:'薬効群としての記載',quote_status:'引用の状態',note:'注記',quote_note:'引用の注記',route:'曝露経路',context:'文脈',
+rating_quote:'透析性（原文）',rating_ja:'透析性',rating_quote_status:'透析性原文の状態',rating_status:'透析性の状態',ectr_recommendation_quote:'ECTR総合推奨（原文）',ectr_recommendation_ja:'ECTR総合推奨',indications_ja:'適応基準',indications:'適応基準',indications_quote:'適応（原文）',indications_status:'適応の状態',preferred_modality_quote:'推奨モダリティ（原文）',preferred_modality_ja:'推奨モダリティ',alternative_modality_ja:'代替モダリティ',cessation_ja:'終了基準',cessation:'終了基準',cessation_status:'終了基準の状態',grade_status:'等級の状態',package_insert_quote:'添付文書の透析に関する記載',other_overdose_quotes:'添付文書「過量投与」の処置',other_quotes:'その他の記載（原文）',other_quotes_ja:'その他の記載',other_source_quotes:'他出典の記載',quotes:'記載',
+vd_source:'Vdの出典',vd_total_l:'分布容積 Vd (L)',vd_total_quote:'Vd（原文）',tmax:'Tmax（最高血中濃度到達時間）',tmax_quote:'Tmax（原文）',tmax_source:'Tmaxの出典',bioavailability_pct:'生物学的利用率 (%)',bioavailability_quote:'生物学的利用率（原文）',bioavailability_source:'生物学的利用率の出典',clearance:'クリアランス',clearance_quote:'クリアランス（原文）',clearance_source:'クリアランスの出典',urinary_excretion_pct:'尿中排泄率 (%)',urinary_excretion_quote:'尿中排泄（原文）',urinary_excretion_source:'尿中排泄率の出典',cyp:'関与するCYP分子種',cyp_quote:'CYP（原文）',metabolism_quote:'代謝（原文）',excretion_quote:'排泄（原文）',dialysis_removal_quote:'透析等による除去率（IFの記載）',dialysis_removal_source:'透析除去率の出典',half_life_source:'半減期の出典',protein_binding_source:'蛋白結合率の出典',document:'参照した文書',retrieved:'取得日',product:'製品',extrip:'EXTRIP論文の体内動態',molecular_weight:'分子量',endogenous_clearance:'内因性クリアランス',hsdb:'PubChem/HSDBの記載',quotes:'記載',dialyzability_quote:'透析性（原文）',dialyzability_level:'エビデンスレベル',dialyzability_ja:'透析性',recommendations:'推奨',verification:'照合状態',
+vd_l_per_kg:'分布容積 Vd (L/kg)',vd_quote:'Vd（原文）',vd_status:'Vdの状態',protein_binding_pct:'蛋白結合率 (%)',protein_binding_quote:'蛋白結合率（原文）',protein_binding_status:'蛋白結合率の状態',half_life:'半減期',half_life_quote:'半減期（原文）',half_life_status:'半減期の状態',other_ja:'その他',
+evidence_note:'エビデンスの注記',column:'承認基準の欄',max_daily_dose:'1日最大量',max_dose:'最大量',dialysis_quote:'透析の記載',no_overdose_section:'過量投与の項',product:'製品',ndb_rank_oral:'NDB内服順位',yj7:'YJコード7桁',overdose_section:'過量投与の項',composition_quotes:'組成',source:'出典',citation:'文献',url:'URL',section:'章節',pages:'頁',topic_ja:'内容',match:'一致',book_item_no:'項番号',id:'ID',reason:'理由',thresholds:'閾値',name_as_printed:'表示名',amount:'分量',substance_id:'DBのID',product_name:'製品名',maker:'製造販売元',dosage_form:'剤形',basis:'分量の基準',dosing:'用法・用量',ingredients:'成分'};
+const lab=k=>L[k]||k;
+let DB,SRC={},BY={},PROD={},IDX=[],PIDX=[],cat='すべて',tox='すべて',cur=null;
+const TDL={lethal_dose:'致死量',fatal_concentration:'致死濃度（血中等）',reported_toxic_dose:'報告された中毒量',ed_referral_acute:'救急受診の基準（急性摂取）',ed_referral_repeated:'救急受診の基準（反復過量）',reported_ingestion:'報告された摂取量と転帰',observation:'経過観察の条件',home_observation:'在宅観察でよい上限',air_concentration:'空気中濃度',therapeutic_reference:'治療量（参考）',followup_testing:'後日の検査',note:'注記',animal_ld50:'動物のLD50'};
+const TDORD=['lethal_dose','fatal_concentration','reported_toxic_dose','ed_referral_acute','ed_referral_repeated','reported_ingestion','observation','home_observation','air_concentration','therapeutic_reference','followup_testing','note','animal_ld50'];
+const TOXG=[['抗コリン','抗コリン'],['交感神経刺激','交感神経刺激'],['コリン作動性','コリン作動性'],['オピオイド','オピオイド'],['幻覚','幻覚'],['ジギタリス','ジギタリス']];
+const toxGroup=n=>{if(!n)return null;for(const [k,g] of TOXG)if(String(n).includes(k))return g;return String(n)};
+
+const blank=v=>v==null||v===''||(Array.isArray(v)&&!v.length);
+function srcLink(id){if(!id)return'';const s=SRC[id];return `<a class="src" href="#src-${esc(anchor(id))}" data-src="${esc(id)}" title="${esc(s&&s.citation||id)}">${esc(id)}${s&&s.pmid?' · PMID '+esc(s.pmid):''}</a>`}
+function anchor(id){return String(id).replace(/[^A-Za-z0-9]/g,'-')}
+function isQ(o){return o&&typeof o==='object'&&!Array.isArray(o)&&('quote' in o||'ja' in o||'feature_ja' in o||'summary_ja' in o)}
+function qcard(o){
+  let main=o.feature_ja||o.ja||o.summary_ja;
+  if((!main||main==='同左')&&o.quote&&!/[A-Za-z]{4}/.test(o.quote))main=o.quote;
+  let h='<div class="qc">';
+  if(main)h+=`<div class="ja">${esc(main)}</div>`;
+  if(o.quote&&o.quote!==main)h+=`<blockquote>${esc(o.quote)}</blockquote>`;
+  if(!main&&!o.quote)h+='<div class="empty">—（記載なし）</div>';
+  const tags=[];
+  if(o.grade)tags.push('等級 '+o.grade);
+  if(o.strength)tags.push(o.strength);
+  if(o.population)tags.push('対象: '+o.population);
+  if(o.type)tags.push(o.type);
+  if(o.route)tags.push('経路: '+o.route);
+  if(o.context)tags.push(o.context);
+  let t=tags.map(x=>`<span class="chip">${esc(x)}</span>`).join('');
+  if(o.class_level)t+=`<span class="chip st">薬効群の記載: ${esc(o.class_level)}</span>`;
+  const sids=[].concat(o.source_id||[],o.source_ids||[]);
+  t+=sids.map(srcLink).join(' ');
+  if(t)h+=`<div class="tags">${t}</div>`;
+  const rest=Object.keys(o).filter(k=>!['quote','ja','feature_ja','summary_ja','grade','strength','population','type','route','context','class_level','source_id','source_ids'].includes(k)&&!blank(o[k]));
+  for(const k of rest){h+=`<div class="note">${esc(lab(k))}: ${typeof o[k]==='object'?val(o[k]):esc(o[k])}</div>`}
+  return h+'</div>';
+}
+function val(v,k){
+  if(blank(v))return '<span class="empty">—</span>';
+  if(k==='source_ids'||k==='source_id')return [].concat(v).map(srcLink).join(' ');
+  if(typeof v!=='object')return esc(v);
+  if(Array.isArray(v)){
+    if(v.every(x=>typeof x!=='object'))return '<ul class="pl">'+v.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>';
+    return v.map(x=>isQ(x)?qcard(x):`<div class="qc">${kv(x)}</div>`).join('');
+  }
+  if(isQ(v))return qcard(v);
+  return kv(v);
+}
+function kv(o,skip=[]){
+  const ks=Object.keys(o).filter(k=>!skip.includes(k));
+  if(!ks.length)return '<span class="empty">—</span>';
+  return '<dl class="kv">'+ks.map(k=>`<dt>${esc(lab(k))}</dt><dd>${val(o[k],k)}</dd>`).join('')+'</dl>';
+}
+function sec(id,title,body){return {id,title,html:`<section class="s" id="sec-${id}"><h3>${esc(title)}</h3>${body}</section>`}}
+function collectSrc(o,set){
+  if(Array.isArray(o)){o.forEach(x=>collectSrc(x,set));return}
+  if(o&&typeof o==='object'){for(const [k,v] of Object.entries(o)){if(k==='source_id'&&v)set.add(v);else if(k==='source_ids')[].concat(v||[]).forEach(x=>set.add(x));else collectSrc(v,set)}}
+}
+
+function brandList(s){
+  const out=[];
+  for(const k of ['brand_names','brands','products','product_names']){
+    for(const b of (s[k]||[])){
+      if(typeof b==='string')out.push({name:b});
+      else if(b&&typeof b==='object'){const n=b.name||b.product_name||b.brand_name||b.販売名;if(n)out.push({name:n,maker:b.maker||b.company,type:b.type||b.category||b.kind,yj7:b.yj7,source_id:b.source_id})}
+    }
+  }
+  return out;
+}
+const PKGSEL={};
+const fmtMg=v=>{if(!isFinite(v))return'';return v>=1000?`${(+(v/1000).toFixed(3)).toLocaleString('ja-JP')} g`:`${(+v.toFixed(2)).toLocaleString('ja-JP')} mg`};
+const AMT=/([0-9][0-9,.]*)\s*(mg|g|ml|mL|µg|μg|mcg|単位)/;
+function pkgList(pr){
+  const out=[];
+  for(const k of ['packages','pack_sizes','packs']){
+    for(const x of (pr[k]||[])){
+      if(x&&typeof x==='object'&&(x.units||x.count))out.push({desc:x.description||x.name||'1包装',units:+(x.units||x.count),unit:x.unit||'',source_id:x.source_id,totals:x.ingredient_totals||null});
+    }
+  }
+  return out;
+}
+function calcTotal(amount,units,bn){
+  const m=String(amount||'').match(AMT);if(!m||!units||!bn)return null;
+  let v=parseFloat(m[1].replace(/,/g,''))*units/bn,u=m[2];
+  if(u==='g'){v=v*1000;u='mg'}
+  return u==='mg'?fmtMg(v):`${(+v.toFixed(3)).toLocaleString('ja-JP')} ${u}`;
+}
+const KGREF=50;
+const DOSEAMT='([0-9]+(?:[.,][0-9]+)?)(?:\\s*[\u301c~\u2013\\-\u30fc]\\s*([0-9]+(?:[.,][0-9]+)?))?\\s*(mg|g|mL|ml)(\\s*[/\uff0f]\\s*kg)?';
+function nameTokens(sb){
+  const out=[];
+  for(const v of [sb&&sb.name_ja,sb&&sb.name_en,...((sb&&sb.synonyms)||[]),...((sb&&sb.aliases)||[])]){
+    if(typeof v==='string')out.push(v.normalize('NFKC').toLowerCase());
+  }
+  return out;
+}
+function okContext(txt,m,sb){
+  const st=m.index,before=txt.slice(Math.max(0,st-14),st),after=txt.slice(st+m[0].length);
+  if(/[\/\uff0f]\s*$/.test(before))return false;            // \u300c40 mg/100 g\u300d\u306e\u3088\u3046\u306a\u6fc3\u5ea6\u8868\u8a18
+  if(/^\s*[\/\uff0f]\s*[0-9]/.test(after))return false;
+  if(/\u65e5\s*$/.test(before))return false;                  // 1\u65e5\u25cb g \u306e\u3088\u3046\u306a\u9023\u65e5\u6295\u4e0e
+  const kt=before.match(/([\u30a1-\u30f6\u30fc]{3,})[\u4e00-\u9fff]{0,3}$/);
+  if(kt){
+    const k=kt[1].normalize('NFKC').toLowerCase(),ns=nameTokens(sb);
+    if(!ns.some(n=>n.includes(k)||k.includes(n)))return false;  // \u4ed6\u306e\u6210\u5206\u306b\u3064\u3044\u3066\u306e\u8a18\u8f09
+  }
+  return true;
+}
+function parseDose(t,sb){
+  if(!t||t.type==='animal_ld50')return null;
+  const leth=t.type==='lethal_dose';
+  const kw=leth?'(?:\u63a8\u5b9a)?(?:\u6700\u5c0f)?(?:\u7d4c\u53e3)?\u81f4\u6b7b\u91cf':'(?:\u6700\u5c0f)?(?:\u4e2d\u6bd2\u91cf|\u6709\u5bb3\u91cf)';
+  const pats=[new RegExp('(?:'+kw+')(?:\u306f|\uff1d|=|\uff1a|:)?\\s*(?:\u7d04)?'+DOSEAMT,'g'),new RegExp(DOSEAMT+'\\s*(\u8d85|\u4ee5\u4e0a|\u672a\u6e80|\u3092\u8d85\u3048|[\uff1a:])','g')];
+  const num=x=>x?parseFloat(String(x).replace(/,/g,'')):null;
+  for(const txt of [t.ja||'',t.quote||'']){
+    for(const p of pats){
+      p.lastIndex=0;let m;
+      while((m=p.exec(txt))){
+        if(!okContext(txt,m,sb))continue;
+        const u=String(m[3]).toLowerCase();
+        if(u!=='mg'&&u!=='g')continue;
+        const k=u==='g'?1000:1,lo=num(m[1]),hi=num(m[2]);
+        if(!isFinite(lo)||lo<=0)continue;
+        return {lo:lo*k,hi:hi!=null?hi*k:null,rawLo:m[1],rawHi:m[2]||null,unit:m[3],perKg:!!m[4],
+          rel:/\u672a\u6e80/.test(m[5]||'')?'lt':'ge',
+          ped:/\u5c0f\u5150|\u4e73\u5150|\u5e7c\u5150|\u6b73\u672a\u6e80/.test(t.population||'')&&!/\u6210\u4eba/.test(t.population||''),t};
+      }
+    }
+  }
+  return null;
+}
+const mg50=d=>d.perKg?d.lo*KGREF:d.lo;
+const mg50hi=d=>d.hi==null?null:(d.perKg?d.hi*KGREF:d.hi);
+function doseTxt(d){
+  const a=fmtMg(mg50(d)),b=mg50hi(d);
+  return (b!=null?`${a}\u301c${fmtMg(b)}`:a)+(d.rel==='lt'?'\u672a\u6e80':'\u4ee5\u4e0a');
+}
+function doseSub(d){
+  return d.perKg?`\u51fa\u5178\u306e\u5024 ${d.rawLo}${d.rawHi?'\u301c'+d.rawHi:''} ${d.unit}/kg \u00d7 ${KGREF} kg`:`\u51fa\u5178\u306e\u5024 ${d.rawLo}${d.rawHi?'\u301c'+d.rawHi:''} ${d.unit}\uff08\u4f53\u91cd\u306b\u3088\u3089\u306a\u3044\u8a18\u8f09\uff09`;
+}
+function pickDose(sb){
+  const ths=((sb.toxic_dose||{}).thresholds||[]);
+  const sel=types=>{
+    const c=ths.filter(t=>types.includes(t.type)).map(t=>parseDose(t,sb)).filter(d=>d&&!d.ped&&d.rel==='ge');
+    return c.length?c.sort((a,b)=>mg50(a)-mg50(b))[0]:null};
+  return {leth:sel(['lethal_dose']),tox:sel(['reported_toxic_dose'])};
+}
+function doseQ(d){const q=(d.t.ja||d.t.quote||'');return q?`<div class="dq">${esc(q.length>90?q.slice(0,90)+'\u2026':q)}</div>`:''}
+function doseChip(d){const cl=d.t.class_level&&/^\u540c(\u4e0a|\u5de6)$/.test(String(d.t.class_level).trim())?'\u85ac\u52b9\u7fa4\u306e\u8a18\u8f09':null;if(cl)return `<span class="chip st">${cl}</span>`;return d.t.class_level?`<span class="chip st">\u85ac\u52b9\u7fa4\u306e\u8a18\u8f09: ${esc(d.t.class_level)}</span>`:''}
+function doseBlock(sb,totalMg,pkgDesc){
+  const {leth,tox}=pickDose(sb);
+  if(!leth&&!tox)return '';
+  const rows=[];
+  if(leth)rows.push(`<div class="drow"><span class="dlab">\u81f4\u6b7b\u91cf</span><span class="dval">${esc(doseTxt(leth))}</span><span class="dsub">${esc(doseSub(leth))}${leth.t.population&&leth.t.population!=='\uff08\u8a18\u8f09\u306a\u3057\uff09'?'\u30fb'+esc(leth.t.population):''}</span>${doseChip(leth)}${srcLink(leth.t.source_id)}${doseQ(leth)}</div>`);
+  if(tox)rows.push(`<div class="drow"><span class="dlab">\u4e2d\u6bd2\u91cf</span><span class="dval">${esc(doseTxt(tox))}</span><span class="dsub">${esc(doseSub(tox))}${tox.t.population&&tox.t.population!=='\uff08\u8a18\u8f09\u306a\u3057\uff09'?'\u30fb'+esc(tox.t.population):''}</span>${doseChip(tox)}${srcLink(tox.t.source_id)}${doseQ(tox)}</div>`);
+  let bar='';
+  if(totalMg!=null&&isFinite(totalMg)){
+    const ref=leth?mg50(leth):mg50(tox);
+    const pct=Math.min(totalMg/ref*100,100);
+    const tpct=(leth&&tox)?Math.min(mg50(tox)/mg50(leth)*100,100):null;
+    const ratio=totalMg/ref*100;
+    rows.push(`<div class="drow pkg"><span class="dlab">${esc(pkgDesc||'1\u5305\u88c5')}\u5168\u91cf</span><span class="dval">${esc(fmtMg(totalMg))}</span><span class="dsub ${ratio>=100?'over':''}">${leth?'\u81f4\u6b7b\u91cf':'\u4e2d\u6bd2\u91cf'}\uff08${KGREF} kg\u63db\u7b97\uff09\u306e ${ratio>=100?'':'\u7d04'}${esc(String(ratio>=10?Math.round(ratio):+ratio.toFixed(1)))}%${ratio>=100?'\uff08\u5230\u9054\uff09':''}</span></div>`);
+    bar=`<div class="bar"><i style="width:${pct.toFixed(1)}%"></i>${tpct!=null?`<u style="left:${tpct.toFixed(1)}%" title="\u4e2d\u6bd2\u91cf"></u>`:''}</div>
+      <div class="scale"><span>0</span>${tpct!=null?`<span>\u4e2d\u6bd2\u91cf ${esc(fmtMg(mg50(tox)))}</span>`:''}<span>${leth?'\u81f4\u6b7b\u91cf':'\u4e2d\u6bd2\u91cf'} ${esc(fmtMg(leth?mg50(leth):mg50(tox)))}</span></div>`;
+  }
+  return `<div class="dose">${rows.join('')}${bar}<div class="note" style="color:var(--mut)">致死量・中毒量は出典の値。mg/kg の記載は ${KGREF} kg で換算した計算値です。</div></div>`;
+}
+function calcTotalMg(amount,units,bn){
+  const m=String(amount||'').match(AMT);if(!m||!units||!bn)return null;
+  let v=parseFloat(m[1].replace(/,/g,''))*units/(+bn),u=m[2];
+  if(u==='g')v*=1000;else if(u!=='mg')return null;
+  return isFinite(v)?v:null;
+}
+const HUMAN=['lethal_dose','fatal_concentration','reported_toxic_dose','ed_referral_acute','ed_referral_repeated','reported_ingestion','home_observation','observation','therapeutic_reference'];
+function doseInfo(id){
+  const sb=id&&BY[id];if(!sb)return null;
+  const th=((sb.toxic_dose||{}).thresholds||[]).filter(t=>HUMAN.includes(t.type));
+  if(!th.length)return null;
+  th.sort((a,b)=>HUMAN.indexOf(a.type)-HUMAN.indexOf(b.type));
+  return th;
+}
+function prodCard(pr,hi){
+  const pk=pkgList(pr);
+  const bn=pr.basis_units||(String(pr.basis||'').match(/^\s*([0-9]+(?:\.[0-9]+)?)/)||[])[1];
+  const si=Math.min(PKGSEL[pr.id]!=null?PKGSEL[pr.id]:pk.length-1,pk.length-1);
+  const sel=si>=0?pk[si]:null;
+  const warn=[];
+  const ing=(pr.ingredients||[]).map(i=>{
+    const sb=i.substance_id&&BY[i.substance_id];
+    const th=sb?doseInfo(i.substance_id):null;
+    if(th)warn.push(sb.name_ja);
+    const nm=sb?`<a href="#${esc(hashOf(i.substance_id))}">${esc(i.name_as_printed)}</a>`:esc(i.name_as_printed);
+    let tot='',cmp='',dose='',totalMg=null;
+    if(sel){
+      const row=(sel.totals||[]).find(t=>t.name_as_printed===i.name_as_printed||(t.substance_id&&t.substance_id===i.substance_id));
+      totalMg=row&&row.total_mg!=null?row.total_mg:calcTotalMg(i.amount,sel.units,bn);
+      const t=totalMg!=null?fmtMg(totalMg):calcTotal(i.amount,sel.units,bn);
+      if(t)tot=`<b>${esc(sel.desc)}で <span style="color:var(--acc);font-weight:700">${esc(t)}</span></b>`;
+      const c=row&&row.threshold_comparison;
+      if(c){
+        const reach=c.package_total_reaches_threshold;
+        cmp=`<div class="qc"><div class="pop">参考: ${esc(c.label||'基準')}${c.threshold_mg?`（${esc(fmtMg(c.threshold_mg))}）`:''}</div><div class="ja">${esc(sel.desc)}の全量で${reach?'到達します':'到達しません'}。${c.reached_at_body_weight_kg_or_below?`体重 ${esc(String(c.reached_at_body_weight_kg_or_below))} kg以下なら${c.threshold_mg_per_kg?`${esc(String(c.threshold_mg_per_kg))} mg/kg`:'体重あたりの基準'}に到達します。`:''}</div><blockquote>${esc(c.quote||'')}</blockquote><div class="tags">${srcLink(c.source_id)}</div></div>`;
+      }
+    }
+    if(sb)dose=doseBlock(sb,totalMg,sel?sel.desc:null);
+    return `<li class="${th?'ti':''}"${hi&&i.substance_id===hi?' style="background:var(--accbg)"':''}>${th?'<span class="chip st">毒性量あり</span>':''}${nm}<b>${esc(i.amount||'')}</b>${tot}${!sb?`<b>${esc(i.note||'DB未収載')}</b>`:''}${dose}
+      ${th?`<details class="ev"><summary>${esc(sb.name_ja)}の毒性量・基準（DB収載分）</summary>${cmp}${th.slice(0,8).map(t=>`<div class="qc"><div class="pop">${esc(TDL[t.type]||t.type)}${t.population?`・${esc(t.population)}`:''}</div><div class="ja">${esc(t.ja||t.quote||'')}</div><div class="tags">${srcLink(t.source_id)}</div></div>`).join('')}</details>`:''}</li>`}).join('');
+  const nameOf=x=>{const v=typeof x==='string'?x:(x.name_as_printed||x.name_ja||x.substance_id||'');const id=typeof x==='string'?x:x.substance_id;return (BY[v]&&BY[v].name_ja)||(id&&BY[id]&&BY[id].name_ja)||v};
+  const hr=(pr.high_risk_ingredients&&pr.high_risk_ingredients.length?pr.high_risk_ingredients.map(nameOf):[...new Set(warn)]);
+  const ab=(pr.abuse_designated_ingredients||[]).map(nameOf);
+  return `<div class="pcard"><div class="rn">${esc(pr.product_name)}</div>
+  <div class="re">${esc(pr.maker||'')}　${esc(pr.dosage_form||'')}　${esc(pr.category||'')}　（${esc(pr.basis||'')}の分量）</div>
+  ${hr&&hr.length?`<div class="fb">中毒上の注意が要る成分（DBにヒトの毒性量の収載があるもの）：${esc(hr.join('、'))}</div>`:''}
+  ${ab.length?`<div class="fb">濫用等のおそれのある医薬品に指定されている成分：${esc(ab.join('、'))}<div class="note">乱用・依存のおそれによる指定で、毒性の強さを示すものではありません。</div></div>`:''}
+  ${pk.length?`<div class="cats" style="margin:8px 0">${pk.map((p,i)=>`<button type="button" data-pkg="${esc(pr.id)}" data-i="${i}" aria-pressed="${i===si}" style="border-color:var(--line);color:var(--ink)${i===si?';background:var(--acc);color:#fff;border-color:var(--acc)':''}">${esc(p.desc)}</button>`).join('')}<span class="info">　包装を選ぶと、全量摂取時の成分量を表示します</span></div>`:''}
+  <ul>${ing}</ul>
+  ${pr.dosing?`<div class="note">用法・用量: ${esc(pr.dosing)}</div>`:''}
+  ${pr.note?`<div class="note">${esc(pr.note)}</div>`:''}
+  ${pr.packages_status?`<div class="note">${esc(pr.packages_status)}</div>`:(pk.length?'':'<div class="note">包装（1箱・1瓶あたりの個数）はDBに未収載のため、1包装あたりの総量は表示していません。</div>')}
+  <div class="tags">${[...new Set([pr.source_id,...pk.map(p=>p.source_id)].filter(Boolean))].map(srcLink).join('')}</div></div>`;
+}
+function detail(s){
+  cur=s.id;
+  const used=new Set(Object.keys(s).filter(k=>['id','name_ja','name_en','category','review_status'].includes(k)));
+  const take=(...ks)=>{const o={};for(const k of ks){if(k in s){o[k]=s[k];used.add(k)}}return o};
+  const out=[];
+  // header
+  const m=[];
+  const rs=s.review_status;
+  if(s.ndb_rank_oral!=null)m.push(['NDB内服 順位（第11回）',s.ndb_rank_oral]);
+  if(!blank(s.ndb_rank_oral_other))m.push(['NDB 他の順位',[].concat(s.ndb_rank_oral_other).map(x=>typeof x==='object'?JSON.stringify(x):x).join(', ')]);
+  if(s.yj7)m.push(['YJコード（7桁）',s.yj7]);
+  if(s.otc_cold_standard)m.push(['かぜ薬承認基準',`${s.otc_cold_standard.column||''}　1日最大量 ${s.otc_cold_standard.max_daily_dose||'—'}`]);
+  if(s.otc_analgesic_standard)m.push(['解熱鎮痛薬承認基準',`${s.otc_analgesic_standard.column||''}　${s.otc_analgesic_standard.max_dose||'—'}`]);
+  if(s.added)m.push(['DB追加日',s.added]);
+  if(s.name_ja_book)m.push(['書籍での表記',s.name_ja_book]);
+  ['ndb_rank_oral','ndb_rank_oral_other','yj7','otc_cold_standard','otc_analgesic_standard','added','name_ja_book'].forEach(k=>used.add(k));
+  let h=`<button class="back" id="back" type="button">← 検索結果に戻る</button><div class="dh"><h2>${esc(s.name_ja)}</h2><div class="en">${esc(s.name_en||'')}</div>`+
+    (s.category||[]).map(c=>`<span class="chip">${esc(c)}</span>`).join('')+
+    `<span class="chip st ${rs==='no_data_yet'?'':'ok'}">収載状況: ${esc(RS[rs]||rs)}</span>`+
+    (s.toxidrome&&s.toxidrome.named_toxidrome?`<span class="chip" style="background:var(--accbg);color:var(--acc);border-color:transparent">トキシドローム: ${esc(s.toxidrome.named_toxidrome)}</span>`:'')+
+    (m.length?'<div class="meta">'+m.map(([a,b])=>`<div><b>${esc(a)}</b>${esc(b)}</div>`).join('')+'</div>':'')+'</div>';
+  // toxic dose (最上段)
+  used.add('toxic_dose');
+  const td=s.toxic_dose||{};const ths=(td.thresholds||[]).slice();
+  let dh='';
+  if(ths.length){
+    const groups={};for(const t of ths){(groups[t.type]=groups[t.type]||[]).push(t)}
+    const keys=Object.keys(groups).sort((a,b)=>(TDORD.indexOf(a)+1||99)-(TDORD.indexOf(b)+1||99));
+    for(const k of keys){
+      const an=k==='animal_ld50';
+      dh+=`<div class="dgrp${an?' an':''}"><h4>${esc(TDL[k]||k)}</h4>`;
+      if(an)dh+='<div class="note">動物実験の値です。ヒトの致死量・中毒量には外挿できません。</div>';
+      for(const t of groups[k]){
+        dh+='<div class="qc">';
+        if(t.population)dh+=`<div class="pop">${esc(t.population)}</div>`;
+        if(t.ja)dh+=`<div class="ja">${esc(t.ja)}</div>`;
+        if(t.type!=='animal_ld50'){const pd=parseDose(t,s);if(pd&&pd.perKg)dh+=`<div class="note" style="color:var(--mut)">${KGREF} kg\u63db\u7b97: ${esc(fmtMg(mg50(pd)))}${mg50hi(pd)!=null?'\u301c'+esc(fmtMg(mg50hi(pd))):''}\uff08\u51fa\u5178\u306e mg/kg \u5024 \u00d7 ${KGREF} kg \u306e\u8a08\u7b97\u5024\uff09</div>`;}
+        if(t.quote&&t.quote!==t.ja)dh+=`<blockquote>${esc(t.quote)}</blockquote>`;
+        if(!t.ja&&!t.quote)dh+='<div class="empty">—</div>';
+        let tg='';
+        if(t.grade)tg+=`<span class="chip">等級 ${esc(t.grade)}</span>`;
+        if(t.class_level)tg+=`<span class="chip st">薬効群の記載: ${esc(t.class_level)}</span>`;
+        tg+=srcLink(t.source_id);
+        dh+=`<div class="tags">${tg}</div>`;
+        if(t.quote_status)dh+=`<div class="note">${esc(t.quote_status)}</div>`;
+        dh+='</div>';
+      }
+      dh+='</div>';
+    }
+  }else dh='<div class="empty">—（この物質の毒性量・致死量はDBに未収載です。推測では表示しません）</div>';
+  if(td.status)dh+=`<div class="note">状態: ${esc(td.status)}</div>`;
+  out.push(sec('dose','毒性量・致死量',dh));
+  // features
+  const tx=s.toxidrome||{};used.add('toxidrome');
+  let f='';
+  if(tx.named_toxidrome)f+=`<p><b>トキシドローム：</b>${esc(tx.named_toxidrome)}</p>`;
+  if(tx.named_toxidrome_quote)f+=`<div class="qc"><blockquote>${esc(tx.named_toxidrome_quote)}</blockquote></div>`;
+  f+=blank(tx.features)?'<div class="empty">—（臨床所見の記載なし）</div>':val(tx.features);
+  if(tx.features_status)f+=`<div class="note">状態: ${esc(tx.features_status)}</div>`;
+  if(!tx.named_toxidrome&&tx.named_toxidrome_status)f+=`<div class="note">トキシドローム名: ${esc(tx.named_toxidrome_status)}</div>`;
+  if(!blank(tx.mechanism_quotes))f+='<div class="sub">機序</div>'+val(tx.mechanism_quotes);
+  const txr=Object.keys(tx).filter(k=>!['named_toxidrome','named_toxidrome_quote','named_toxidrome_status','features','features_status','mechanism_quotes'].includes(k));
+  if(txr.length)f+=kv(tx,Object.keys(tx).filter(k=>!txr.includes(k)));
+  if(s.named_toxidrome_note){f+=`<div class="note">${esc(s.named_toxidrome_note)}</div>`;used.add('named_toxidrome_note')}
+  const featSec=sec('feat','臨床所見',f);
+  // treatment
+  let t='';const dz=s.dialyzability||{};
+  const tr=take('treatment','treatment_quotes','package_insert_overdose','other_overdose_quotes','other_quotes','special_population_quotes','adverse_reaction_quotes','serious_adverse_reactions_quotes','serious_adverse_reactions_note','package_insert_note','package_insert_product');
+  const tl={treatment:'治療',treatment_quotes:'治療（文献）',package_insert_overdose:'添付文書「過量投与」',other_overdose_quotes:'添付文書「過量投与」の処置',other_quotes:'その他の記載',special_population_quotes:'特殊集団への注意',adverse_reaction_quotes:'副作用（急性過量の記載ではない）',serious_adverse_reactions_quotes:'重大な副作用（急性過量の記載ではない）',serious_adverse_reactions_note:'重大な副作用の注記',package_insert_note:'添付文書の注記',package_insert_product:'参照した添付文書の製品'};
+  for(const [k,v] of Object.entries(tr)){if(!blank(v))t+=`<div class="sub">${esc(tl[k])}</div>`+val(v)}
+  if(!blank(dz.other_overdose_quotes))t+='<div class="sub">添付文書「過量投与」の処置</div>'+val(dz.other_overdose_quotes);
+  const txSec=sec('tx','治療',t||'<div class="empty">—（治療の記載なし）</div>');
+  // dialysis
+  used.add('dialyzability');
+  let d='';
+  const dk=Object.keys(dz).filter(k=>k!=='other_overdose_quotes'&&!(k==='quotes'&&blank(dz[k])));
+  d+=dk.length?kv(dz,Object.keys(dz).filter(k=>!dk.includes(k))):'<div class="empty">—</div>';
+  if(s.extrip){used.add('extrip');d+='<div class="sub">EXTRIP</div>'+kv(s.extrip)}
+  {const pk=s.pharmacokinetics||{};
+   if(!blank(pk.dialysis_removal_quote))d+='<div class="sub">\u900f\u6790\u7b49\u306b\u3088\u308b\u9664\u53bb\u7387\uff08\u30a4\u30f3\u30bf\u30d3\u30e5\u30fc\u30d5\u30a9\u30fc\u30e0\u306e\u8a18\u8f09\uff09</div>'+val(pk.dialysis_removal_quote);
+   const ex=pk.extrip||{};const r=[];
+   for(const [k,lb] of [['molecular_weight','\u5206\u5b50\u91cf'],['vd_l_per_kg','\u5206\u5e03\u5bb9\u7a4d Vd'],['protein_binding_pct','\u86cb\u767d\u7d50\u5408\u7387'],['half_life','\u534a\u6e1b\u671f'],['endogenous_clearance','\u5185\u56e0\u6027\u30af\u30ea\u30a2\u30e9\u30f3\u30b9']])
+     if(!blank(ex[k]))r.push(`<div><b>${esc(lb)}</b>${esc(ex[k])}</div>`);
+   if(r.length)d+='<div class="sub">\u9664\u53bb\u6027\u306b\u95a2\u308f\u308b\u4f53\u5185\u52d5\u614b\uff08EXTRIP\u8ad6\u6587\uff09</div><div class="meta">'+r.join('')+'</div>';
+   if(!blank(pk.vd_l_per_kg)||!blank(pk.protein_binding_pct)){
+     const r2=[];
+     if(!blank(pk.vd_l_per_kg))r2.push(`<div><b>\u5206\u5e03\u5bb9\u7a4d Vd</b>${esc(pk.vd_l_per_kg)}</div>`);
+     if(!blank(pk.protein_binding_pct))r2.push(`<div><b>\u86cb\u767d\u7d50\u5408\u7387</b>${esc(pk.protein_binding_pct)}</div>`);
+     if(!blank(pk.half_life))r2.push(`<div><b>\u534a\u6e1b\u671f</b>${esc(pk.half_life)}</div>`);
+     d+='<div class="sub">\u9664\u53bb\u6027\u306b\u95a2\u308f\u308b\u4f53\u5185\u52d5\u614b\uff08\u6dfb\u4ed8\u6587\u66f8\u30fbIF\uff09</div><div class="meta">'+r2.join('')+'</div>';
+   }
+  }
+  out.push(sec('ecr','透析・体外除去（EXTRIP）',d));
+  out.push(featSec);out.push(txSec);
+  // PK
+  if(s.pharmacokinetics){used.add('pharmacokinetics');out.push(sec('pk','薬物動態',kv(s.pharmacokinetics)))}
+  // 商品名（医療用）
+  {const bl=brandList(s);['brand_names','brands','products','product_names'].forEach(k=>used.add(k));
+   if(bl.length){
+     const row=b=>`<li>${esc(b.name)}${b.type?`<b>${esc(b.type)}</b>`:''}${b.maker?`<b>${esc(b.maker)}</b>`:''}</li>`;
+     const head=bl.slice(0,10).map(row).join(''),rest=bl.slice(10).map(row).join('');
+     const st=s.brand_names_status||'';
+     out.push(sec('brand',`商品名（医療用医薬品）${bl.length>1?`　${bl.length}件`:''}`,
+       `<div class="pcard"><ul>${head}</ul>${rest?`<details class="ev"><summary>残り${bl.length-10}件を表示</summary><ul>${rest}</ul></details>`:''}
+        <div class="tags">${srcLink(bl[0].source_id)}</div>${st?`<div class="note">${esc(st)}</div>`:''}</div>`));
+   }
+   used.add('brand_names_status');}
+  // OTC製品
+  if(!blank(s.otc_product_ids)){used.add('otc_product_ids');
+    const ps=s.otc_product_ids.map(id=>PROD[id]).filter(Boolean);
+    out.push(sec('otc','この成分を含むOTC製品（DB収載分）',ps.length?ps.map(pr=>prodCard(pr,s.id)).join(''):'<div class="empty">—</div>'));
+  }else used.add('otc_product_ids');
+  // composition
+  const cp=take('composition_quotes','composition_basis','product_variants','members_ja');
+  if(Object.keys(cp).length){const cl={composition_quotes:'組成',composition_basis:'組成の根拠',product_variants:'製品別',members_ja:'含まれる成分'};let c='';for(const [k,v] of Object.entries(cp)){c+=`<div class="sub">${esc(cl[k])}</div>`+val(v,k)}out.push(sec('comp','組成・成分',c))}
+  // notes
+  const nt=take('note','otc_note','import_note','category_note');
+  if(Object.keys(nt).length)out.push(sec('note','注記',kv(nt)));
+  // cross refs
+  if(!blank(s.cross_references)){used.add('cross_references');out.push(sec('xref','関連する収載物質','<ul class="pl">'+s.cross_references.map(x=>`<li>${BY[x.id]?`<a href="#${esc(hashOf(x.id))}">${esc(BY[x.id].name_ja)}</a>`:esc(x.id)}${x.reason?`：${esc(x.reason)}`:''}</li>`).join('')+'</ul>'))}
+  else used.add('cross_references');
+  // other unknown keys
+  const loc=take('reference_locations','case_report_locations');
+  const rest=Object.keys(s).filter(k=>!used.has(k));
+  if(rest.length){const o={};rest.forEach(k=>o[k]=s[k]);out.push(sec('etc','その他の項目',kv(o)))}
+  // sources
+  const set=new Set();collectSrc(s,set);
+  (s.product_variants||[]).forEach(p=>{});
+  let sh='';
+  if(set.size){sh='<ol class="srcs">'+[...set].map(id=>{const r=SRC[id];if(!r)return `<li id="src-${esc(anchor(id))}"><b>${esc(id)}</b>（文献情報がDBにありません）</li>`;
+    const lk=[];if(r.pmid)lk.push(`<a href="https://pubmed.ncbi.nlm.nih.gov/${esc(r.pmid)}/" target="_blank" rel="noopener">PMID ${esc(r.pmid)}</a>`);if(r.doi)lk.push(`<a href="https://doi.org/${esc(r.doi)}" target="_blank" rel="noopener">DOI ${esc(r.doi)}</a>`);if(r.url)lk.push(`<a href="${esc(/^https?:/.test(r.url)?r.url:'#')}" target="_blank" rel="noopener">リンク</a>`);
+    return `<li id="src-${esc(anchor(id))}"><b>${esc(id)}</b>　${esc(r.citation)}${r.missing_fields?`<div class="note">${esc(r.missing_fields)}</div>`:''}${r.accessed?`<div class="note">閲覧日: ${esc(r.accessed)}</div>`:''}${r.usage_note?`<div class="note">${esc(r.usage_note)}</div>`:''}<div class="lk">${lk.join('')}</div></li>`}).join('')+'</ol>'}
+  for(const p of s.product_variants||[])if(p.source)sh+=`<div class="sub">製品別の添付文書</div><div>${esc(p.product||'')}：${esc(p.source.citation||'')} ${p.source.url?`<a href="${esc(p.source.url)}" target="_blank" rel="noopener">リンク</a>`:''}</div>`;
+  out.push(sec('src','出典',sh||'<div class="empty">—（出典なし）</div>'));
+  if(Object.keys(loc).length){let lh='';for(const v of Object.values(loc))lh+=v.map(x=>`<div class="qc"><div class="ja">${esc(x.section||'')} ${esc(x.pages||'')}</div><div class="re">${esc(x.topic_ja||'')}${x.match?`（一致: ${esc(x.match)}）`:''}</div>${x.source_id?`<div class="tags">${srcLink(x.source_id)}</div>`:''}</div>`).join('');
+    out.push(sec('loc','書籍・資料での所在（頁のみ）','<div class="info">内容は転記していません。頁の所在のみです。</div>'+lh))}
+  h+='<nav class="jump">'+out.map(o=>`<a href="#sec-${o.id}" data-j="${o.id}">${esc(o.title)}</a>`).join('')+'</nav>'+out.map(o=>o.html).join('');
+  $('#det').innerHTML=h;$('#list').style.display='none';$('#find').style.display='none';$('#det').style.display='block';
+  $('#back').addEventListener('click',()=>{history.pushState(null,'',location.pathname+location.search);showList()});
+  window.scrollTo(0,0);
+}
+function showList(){cur=null;$('#det').style.display='none';$('#list').style.display=view==='name'?'block':'none';$('#find').style.display=view==='find'?'block':'none'}
+const hashOf=id=>'s-'+String(id).replace(/_/g,'-');
+
+function build(){
+  for(const s of DB.sources)SRC[s.id]=s;
+  for(const s of DB.substances){
+    BY[s.id]=s;
+    const names=[];const add=(t,kind,w)=>{if(!t)return;const n=norm(t);if(!n||n.length<2)return;if(/^[0-9.]+(mg|g|ml|mcg|%|単位)?$/.test(n))return;names.push({t,n,kind,w})};
+    add(s.name_ja,'名称',100);
+    String(s.name_ja||'').replace(/[（(]([^）)]+)[）)]/g,(_,x)=>{x.split(/[、,・／/]|など|等/).forEach(y=>add(y.trim(),'別名',95))});
+    add(String(s.name_ja||'').replace(/[（(][^）)]*[）)]/g,''),'名称',100);
+    add(s.name_en,'英名',90);
+    String(s.name_en||'').replace(/\(([^)]+)\)/g,(_,x)=>x.split(/[,;/]/).forEach(y=>add(y.trim(),'英名',88)));
+    add(String(s.id).replace(/_/g,' '),'ID',60);
+    add(s.name_ja_book,'書籍の表記',90);
+    (s.members_ja||[]).forEach(x=>add(x,'含まれる成分',80));
+    const set=new Set();collectSrc(s,set);
+    const prods=[];
+    for(const id of set){const c=SRC[id]&&SRC[id].citation;if(c&&c.includes('添付文書'))prods.push(c.split('添付文書')[0].trim())}
+    if(s.package_insert_product)prods.push(s.package_insert_product);
+    (s.product_variants||[]).forEach(p=>prods.push(p.product));
+    for(const p of prods){if(!p)continue;add(p,'製品名（添付文書の販売名）',85);
+      p.split(/[／/]/).forEach(x=>{const st=x.replace(/^ツムラ/,'').split(/OD錠|錠|細粒|顆粒|カプセル|散|シロップ|エキス|内用液|ゼリー|[「（(0-9０-９]/)[0]||x;
+        if(!/^(OD)?(錠|細粒|顆粒|散|カプセル)/.test(x))add(st,'製品名（添付文書の販売名）',84)})}
+    (s.composition_quotes||[]).forEach(x=>add(String(x).replace(/^日局/,'').replace(/[0-9０-９.．]+\s*g.*$/,'').trim(),'構成生薬',40));
+    for(const b of brandList(s)){
+      const kind='商品名'+(b.type?`（${b.type}）`:'');
+      add(b.name,kind,86);
+      const st=String(b.name).split(/OD錠|錠|細粒|顆粒|カプセル|散|シロップ|内用液|ゼリー|注射液|注|点眼液|軟膏|クリーム|テープ|[「（(0-9０-９]/)[0]||b.name;
+      if(st&&st!==b.name&&st.length>=2)add(st,kind,84);
+    }
+    const tn=s.toxidrome&&s.toxidrome.named_toxidrome;
+    if(tn){add(tn,'トキシドローム',70);const g=toxGroup(tn);if(g&&g!==tn)add(g,'トキシドローム',70)}
+    const full=[];(function w(o){if(o==null)return;if(typeof o==='string')full.push(o);else if(typeof o==='object')Object.values(o).forEach(w)})(s);
+    IDX.push({s,names,full:norm(full.join(' ')),tox:toxGroup(tn)});
+  }
+  for(const pr of DB.otc_products||[]){
+    PROD[pr.id]=pr;
+    const ns=[pr.product_name];
+    const base=String(pr.product_name).replace(/[＜<][^＞>]*[＞>]/g,'').replace(/(錠|微粒|顆粒|カプセル|液|シロップ|内服液|ゼリー)$/,'');
+    if(base&&base!==pr.product_name)ns.push(base);
+    PIDX.push({pr,ns:ns.map(norm).filter(Boolean),maker:norm(pr.maker)});
+  }
+  const cs=['すべて',...Object.entries(DB.substances.reduce((a,s)=>{(s.category||[]).forEach(c=>a[c]=(a[c]||0)+1);return a},{})).sort((a,b)=>b[1]-a[1]).map(x=>x[0])];
+  $('#cats').innerHTML=cs.map(c=>`<button type="button" data-c="${esc(c)}" aria-pressed="${c===cat}">${esc(c)}</button>`).join('');
+  const np=$('#npd');if(np)np.textContent=(DB.otc_products||[]).length;
+  $('#hd').textContent=`${DB.substances.length}物質・OTC製品${(DB.otc_products||[]).length}件（DB v${DB.schema_version}、更新 ${DB.updated}）。成分名・商品名・製品名・英名で検索`;
+}
+const SALT=/塩酸塩|塩酸|硫酸|酒石酸|マレイン酸|フマル酸|クエン酸|ナトリウム|カリウム|カルシウム|マグネシウム|水和物|水酸化|臭化|酢酸|錠|カプセル|細粒|顆粒|散|シロップ|[0-9]+(mg|g|ml)?/g;
+function match(qn,{nameOnly=false}={}){
+  const r=[];
+  for(const it of IDX){
+    if(cat!=='すべて'&&!(it.s.category||[]).includes(cat))continue;
+    if(tox!=='すべて'&&it.tox!==tox)continue;
+    let best=null;
+    for(const n of it.names){let sc=0,part=false;
+      if(n.n===qn)sc=n.w+50;else if(n.n.startsWith(qn))sc=n.w+20;else if(n.n.includes(qn))sc=n.w;else if(qn.length>=4&&qn.includes(n.n)&&n.n.length>=4)sc=n.w-20,part=true;
+      if(sc&&(!best||sc>best.sc))best={sc,why:part?{kind:n.kind,t:n.t+'（入力語の一部と一致。製品の成分を確認してください）'}:n};}
+    if(!best&&!nameOnly&&qn.length>=2&&it.full.includes(qn))best={sc:5,why:{kind:'本文中の記載',t:''}};
+    if(best)r.push({s:it.s,...best});
+  }
+  return r.sort((a,b)=>b.sc-a.sc||String(a.s.name_ja).localeCompare(b.s.name_ja,'ja'));
+}
+const qstem=q=>q.replace(/[0-9]+(\.[0-9]+)?(mg|g|ml|mcg|µg|μg|%|％|単位)?$/,'').replace(/(od)?(錠|カプセル|細粒|顆粒|散|シロップ|注射液|注|液)$/,'');
+function search(){
+  const raw=$('#q').value.trim();const qn=norm(raw);let r,fb='';
+  // OTC製品名の照合（DBの対応表）
+  let ph=[];
+  if(qn.length>=2){
+    for(const it of PIDX){let sc=0;
+      for(const n of it.ns){if(n===qn)sc=Math.max(sc,100);else if(n.startsWith(qn))sc=Math.max(sc,80);else if(n.includes(qn))sc=Math.max(sc,60);else if(qn.includes(n)&&n.length>=4)sc=Math.max(sc,50)}
+      if(sc)ph.push({pr:it.pr,sc})}
+    ph.sort((a,b)=>b.sc-a.sc);ph=ph.slice(0,6);
+  }
+  if(!qn){r=IDX.filter(it=>(cat==='すべて'||(it.s.category||[]).includes(cat))&&(tox==='すべて'||it.tox===tox)).map(it=>({s:it.s,sc:0,why:null})).sort((a,b)=>String(a.s.name_ja).localeCompare(b.s.name_ja,'ja'))}
+  else{
+    r=match(qn);
+    const qs=qstem(qn);
+    if(qs&&qs!==qn&&qs.length>=2){const seen=new Set(r.map(x=>x.s.id));for(const x of match(qs))if(!seen.has(x.s.id)){seen.add(x.s.id);r.push(x)}r.sort((a,b)=>b.sc-a.sc)}
+    if(!r.length&&!ph.length){const q2=norm(raw.normalize('NFKC').replace(SALT,''));if(q2&&q2!==qn&&q2.length>=2){r=match(q2);if(r.length)fb=`「${raw}」は見つからないため、塩・剤形・含量を除いた「${q2}」で検索しました。`}}
+    if(!r.length&&!ph.length){for(let k=qn.length-1;k>=3;k--){const q3=qn.slice(0,k);r=match(q3,{nameOnly:true});if(r.length){fb=`「${raw}」は見つからないため、先頭の「${q3}」で部分一致検索しました。別の物質の可能性があるので成分を確認してください。`;break}}}
+  }
+  // 製品がヒットしたら、その成分を結果に足す
+  if(ph.length){
+    const have=new Set(r.map(x=>x.s.id));
+    for(const {pr} of ph)for(const i of pr.ingredients||[]){
+      const sb=i.substance_id&&BY[i.substance_id];if(!sb||have.has(sb.id))continue;
+      if(cat!=='すべて'&&!(sb.category||[]).includes(cat))continue;
+      if(tox!=='すべて'&&toxGroup(sb.toxidrome&&sb.toxidrome.named_toxidrome)!==tox)continue;
+      have.add(sb.id);r.push({s:sb,sc:70,why:{kind:'製品の成分',t:`${pr.product_name} ${i.amount||''}`}});
+    }
+    r.sort((a,b)=>b.sc-a.sc);
+  }
+  $('#prod').innerHTML=ph.map(x=>prodCard(x.pr)).join('');
+  $('#fbk').innerHTML=fb?`<div class="fb">${esc(fb)}</div>`:'';
+  const flt=(cat==='すべて'?'':cat)+(tox==='すべて'?'':(cat==='すべて'?'':'・')+'トキシドローム: '+tox);
+  $('#info').textContent=qn
+    ? (r.length||ph.length ? `${ph.length?`製品${ph.length}件・`:''}物質${r.length}件${flt?`（絞り込み: ${flt}）`:''}`
+      : `「${raw}」に該当する物質・製品はDBにありません。成分名・一般名で検索してください。`)
+    : `${flt||'全'}${flt?'：':''}${r.length}件（名前順）`;
+  $('#res').innerHTML=r.slice(0,200).map(x=>`<li><a href="#${esc(hashOf(x.s.id))}"><div class="rn">${esc(x.s.name_ja)}</div><div class="re">${esc(x.s.name_en||'')}　${(x.s.category||[]).map(esc).join('・')}</div>${x.why&&x.why.kind!=='名称'?`<div class="why">${esc(x.why.kind)}${x.why.t?'：'+esc(x.why.t):''}</div>`:''}</a></li>`).join('')+(r.length>200?'<li class="info">上位200件のみ表示。語を足して絞り込んでください。</li>':'');
+}
+
+// ===== 所見（トキシドローム）から探す =====
+const FIND=[
+ {g:'瞳孔',o:[{c:'mydriasis',l:'散瞳',ja:/散瞳|瞳孔散大|瞳孔.{0,4}散大/,en:/mydriasis|dilated pupil|pupillary dilat|pupil dilat/i},
+             {c:'miosis',l:'縮瞳',ja:/縮瞳|瞳孔縮小|ピンポイント/,en:/miosis|miotic|pinpoint pupil|constricted pupil|pupillary constrict/i}]},
+ {g:'発汗・皮膚',o:[{c:'diaphoresis',l:'発汗（多汗・冷汗）',ja:/発汗|多汗|冷汗|寝汗/,en:/diaphore|sweating|perspiration/i},
+             {c:'dryskin',l:'皮膚・粘膜の乾燥（発汗なし）',ja:/皮膚.{0,8}乾燥|乾燥した皮膚|口渇|口腔.{0,4}乾燥|無汗|発汗.{0,4}(低下|減少|抑制)/,en:/dry skin|dry mucous|dry, flushed|warm and dry|anhidrosis|dry mouth|decreased sweating/i},
+             {c:'flushing',l:'紅潮',ja:/紅潮|皮膚.{0,4}(発赤|紅斑)|顔面.{0,4}紅/,en:/flush/i}]},
+ {g:'体温',o:[{c:'hyperthermia',l:'高体温・発熱',ja:/高体温|体温.{0,4}上昇|発熱|高熱|うつ熱|悪性高熱/,en:/hyperthermi|hyperpyrex|fever|febrile|elevated temperature|increased temperature/i},
+             {c:'hypothermia',l:'低体温',ja:/低体温|体温.{0,4}(低下|下降)/,en:/hypothermi|decreased temperature|low body temperature/i}]},
+ {g:'心拍',o:[{c:'tachycardia',l:'頻脈',ja:/頻脈|頻拍|心拍(数)?.{0,6}増加/,en:/tachycardi|tachyarrhythmi|rapid heart|increased heart rate/i},
+             {c:'bradycardia',l:'徐脈',ja:/徐脈|心拍(数)?.{0,6}(低下|減少)|房室ブロック/,en:/bradycardi|slow heart|decreased heart rate|heart block/i}]},
+ {g:'血圧',o:[{c:'hypertension',l:'高血圧',ja:/高血圧|血圧.{0,6}上昇/,en:/hypertens|elevated blood pressure|increased blood pressure|raised blood pressure/i},
+             {c:'hypotension',l:'低血圧・ショック',ja:/低血圧|血圧.{0,6}低下|ショック|循環虚脱/,en:/hypotens|shock|circulatory collapse|decreased blood pressure/i}]},
+ {g:'消化管',o:[{c:'ileus',l:'腸蠕動の低下・イレウス・便秘',ja:/イレウス|腸閉塞|腸蠕動.{0,8}(低下|減弱|消失|抑制)|便秘|腸管麻痺/,en:/ileus|decreased bowel sound|absent bowel sound|hypoactive bowel|constipat|reduced bowel|decreased gastrointestinal motility/i},
+             {c:'diarrhea',l:'下痢・腸蠕動亢進',ja:/下痢|腸蠕動.{0,6}亢進|便意|排便(促進|亢進)/,en:/diarrh|increased bowel sound|hyperactive bowel|defecation/i},
+             {c:'vomiting',l:'悪心・嘔吐',ja:/嘔吐|悪心|吐き気|嘔気/,en:/vomit|nausea|emesis/i}]},
+ {g:'意識・精神',o:[{c:'agitation',l:'興奮・せん妄・幻覚',ja:/興奮|せん妄|譫妄|幻覚|不穏|錯乱|躁|精神症状|妄想/,en:/agitat|delirium|hallucinat|confusion|restless|psychosis|excitation|excitability|disorient|euphoria/i},
+             {c:'cnsdep',l:'意識低下・傾眠・昏睡',ja:/意識(障害|レベル.{0,4}低下|消失|混濁)|昏睡|昏迷|傾眠|鎮静|嗜眠|中枢.{0,6}抑制|眠気/,en:/\bcoma|comatose|sedat|drowsi|lethargy|lethargic|stupor|somnolen|CNS depression|central nervous system depression|obtund|depressed level of consciousness|unconscious/i},
+             {c:'seizure',l:'痙攣',ja:/痙攣|けいれん|攣縮発作|てんかん/,en:/seizure|convuls|status epilepticus/i}]},
+ {g:'呼吸・分泌',o:[{c:'tachypnea',l:'頻呼吸・過換気',ja:/頻呼吸|多呼吸|過換気|呼吸(数)?.{0,6}(増加|促迫)|呼吸促迫/,en:/tachypn|hyperventilat|increased respiratory rate|rapid breathing|hyperpn/i},
+             {c:'respdep',l:'呼吸抑制・徐呼吸',ja:/呼吸抑制|呼吸(数|運動)?.{0,6}(低下|減少|停止)|徐呼吸|無呼吸|換気(量)?.{0,4}低下/,en:/respiratory depression|hypoventilat|bradypn|apn(o|e)|slowed breathing|decreased respirat|respiratory arrest|shallow breathing/i},
+             {c:'secretions',l:'分泌物増加（流涎・気道分泌・流涙）',ja:/流涎|唾液(分泌)?.{0,4}増加|唾液過多|気道分泌|分泌物.{0,6}増加|流涙|鼻汁|喀痰.{0,4}増加/,en:/salivation|hypersaliv|lacrimation|bronchorrh|increased secretion|rhinorrh|excess(ive)? secretion/i},
+             {c:'bronchospasm',l:'気管支攣縮・喘鳴',ja:/気管支(攣縮|痙攣|収縮)|喘鳴|気管支狭窄/,en:/bronchospasm|wheez|bronchoconstrict/i}]},
+ {g:'泌尿',o:[{c:'retention',l:'尿閉・排尿困難',ja:/尿閉|排尿困難|尿.{0,4}停滞/,en:/urinary retention|difficulty urinat|retention of urine/i},
+             {c:'incontinence',l:'失禁・排尿亢進',ja:/失禁|頻尿|多尿|排尿.{0,4}(促進|亢進)/,en:/incontinen|urinat|polyuria/i}]},
+ {g:'筋・神経',o:[{c:'rigidity',l:'筋固縮・筋強直',ja:/筋(強剛|固縮|硬直|緊張.{0,4}亢進)|強直|ジストニア|錐体外路/,en:/rigidity|hypertoni|dystoni|extrapyramidal/i},
+             {c:'clonus',l:'クローヌス・反射亢進・ミオクローヌス',ja:/クローヌス|ミオクロ|反射.{0,4}亢進|間代/,en:/clonus|myoclon|hyperreflex/i},
+             {c:'fasciculation',l:'線維束性収縮・筋攣縮',ja:/線維束性|筋攣縮|筋.{0,4}(れん縮|痙攣)/,en:/fascicul|muscle twitch/i},
+             {c:'tremor',l:'振戦',ja:/振戦|ふるえ/,en:/tremor|tremulous/i},
+             {c:'weakness',l:'筋力低下・麻痺',ja:/筋力低下|脱力|麻痺|脱力感/,en:/weakness|paralys|paresis/i}]},
+ {g:'心電図',o:[{c:'qt',l:'QT延長・QRS開大・心室性不整脈',ja:/QT.{0,6}延長|QRS.{0,6}(延長|開大|幅広)|トルサード|心室(頻拍|細動|性不整脈)|不整脈/,en:/QT.{0,14}prolong|prolonged QT|torsade|ventricular (tachycardi|fibrillat|arrhythmi)|arrhythmi|wide(ned)? QRS|QRS.{0,14}prolong/i}]},
+ {g:'検査所見',o:[{c:'ck',l:'CK上昇・横紋筋融解',ja:/CK.{0,6}(上昇|高値)|CPK.{0,6}(上昇|高値)|クレアチンキナーゼ|クレアチンホスホキナーゼ|横紋筋融解/,en:/creatine (phospho)?kinase|\bCPK\b|rhabdomyolysis/i},
+             {c:'leukocytosis',l:'白血球増多',ja:/白血球(数)?.{0,8}(増加|増多|上昇)|白血球増多/,en:/leu(k|c)ocytosis|elevated white (blood )?cell|increased white (blood )?cell/i},
+             {c:'acidosis',l:'代謝性アシドーシス',ja:/代謝性アシドーシス|アシドーシス|アシデミア|塩基過剰.{0,4}低下/,en:/metabolic acidosis|acidaemia|acidemia|acidosis/i},
+             {c:'aniongap',l:'アニオンギャップ開大',ja:/アニオンギャップ/,en:/anion gap/i},
+             {c:'osmolgap',l:'浸透圧ギャップ開大',ja:/浸透圧.{0,6}ギャップ/,en:/osmol(al|ar) gap/i},
+             {c:'lactate',l:'乳酸上昇・乳酸アシドーシス',ja:/乳酸.{0,8}(上昇|高値|血症)|乳酸アシドーシス/,en:/lactic acidosis|elevated lactate|hyperlactat|increased lactate/i},
+             {c:'hypoglycemia',l:'低血糖',ja:/低血糖|血糖.{0,8}低下/,en:/hypoglyc|low blood glucose/i},
+             {c:'hyperglycemia',l:'高血糖',ja:/高血糖|血糖.{0,8}上昇/,en:/hyperglyc|elevated blood glucose/i},
+             {c:'hepatotox',l:'肝障害（AST・ALT上昇、肝不全）',ja:/肝障害|肝機能.{0,6}(障害|異常|低下)|肝不全|肝細胞壊死|AST.{0,8}(上昇|高値)|ALT.{0,8}(上昇|高値)|トランスアミナーゼ|黄疸/,en:/hepatotox|liver (injury|failure|damage)|transaminas|hepatic (injury|failure|necrosis)|elevated (AST|ALT|aminotransferase)|jaundice/i},
+             {c:'nephrotox',l:'腎障害（乏尿・クレアチニン上昇）',ja:/腎障害|腎不全|急性腎(障害|不全)|腎機能.{0,6}(障害|低下)|乏尿|無尿|クレアチニン.{0,8}(上昇|高値)/,en:/renal (failure|injury|impairment|insufficiency)|acute kidney|nephrotox|oliguria|anuria|elevated (serum )?creatinine/i},
+             {c:'methb',l:'メトヘモグロビン血症',ja:/メトヘモグロビン/,en:/met(h|ha)emoglobin/i},
+             {c:'hyperkalemia',l:'高カリウム血症',ja:/高カリウム|高K血症|カリウム.{0,8}上昇/,en:/hyperkal|elevated (serum )?potassium/i},
+             {c:'hypokalemia',l:'低カリウム血症',ja:/低カリウム|低K血症|カリウム.{0,8}低下/,en:/hypokal|low (serum )?potassium|decreased potassium/i}]}
+];
+const FBY={};for(const g of FIND)for(const o of g.o)FBY[o.c]=o;
+const NEGJA=/(なし|ない|認めない|みられない|伴わない|まれ|報告されていない)/;
+const NEGEN=/\b(no|not|without|absence of|rarely|rather than)\b/i;
+// 古典的トキシドロームの所見セット（下記2資料の記載の要約。逐語引用は取得できなかった）
+const TOXDEF=[
+ {n:'抗コリン',f:['tachycardia','hyperthermia','mydriasis','dryskin','flushing','retention','ileus','agitation','seizure','hypertension'],
+  agents:'抗ヒスタミン薬、アトロピン、ベラドンナアルカロイド、チョウセンアサガオ、一部のキノコ、多くの向精神薬、スコポラミン、三環系抗うつ薬（MSD）／ベラドンナアルカロイド、チョウセンアサガオ、ジフェンヒドラミン（CDC）',src:['MSD-TOXTABLE','CDC-TOXCHART']},
+ {n:'コリン作動性（ムスカリン）',f:['secretions','incontinence','diarrhea','vomiting','miosis','bradycardia','bronchospasm'],
+  agents:'カーバメート、一部のキノコ、有機リン、フィゾスチグミン、ピロカルピン、ピリドスチグミン（MSD）',src:['MSD-TOXTABLE']},
+ {n:'コリン作動性（ニコチン性）',f:['mydriasis','tachycardia','weakness','hypertension','fasciculation','diaphoresis'],
+  agents:'クロゴケグモ咬傷、カーバメート、ニコチン、一部の有機リン（MSD）',src:['MSD-TOXTABLE']},
+ {n:'オピオイド',f:['respdep','hypotension','miosis','cnsdep','hypothermia','bradycardia'],
+  agents:'ヘロイン、フェンタニルとその類似体、メサドン、モルヒネ、オキシコドン（MSD）／アヘン、ヘロイン、コデイン、オキシコドン、フェンタニル（CDC）',src:['MSD-TOXTABLE','CDC-TOXCHART']},
+ {n:'交感神経刺激',f:['tachycardia','hypertension','mydriasis','agitation','seizure','diaphoresis','hyperthermia','clonus'],
+  agents:'アンフェタミン、カフェイン、コカイン、エフェドリン、MDMA、合成カンナビノイド、合成カチノン、テオフィリン（MSD）',src:['MSD-TOXTABLE','CDC-TOXCHART']},
+ {n:'セロトニン症候群（セロトニン毒性）',f:['clonus','agitation','diaphoresis','tremor','rigidity','hyperthermia','diarrhea'],
+  agents:'セロトニン作動薬の投与下で成立する基準（SSRI・SNRI・三環系抗うつ薬・MAO阻害薬・トラマドール・リネゾリド等の併用例が報告されている）',src:['HUNTER-2003','STERNBACH-1991'],
+  rules:[{q:'Spontaneous clonus',j:'自発的クローヌス'},
+         {q:'Inducible clonus and agitation or diaphoresis',j:'誘発クローヌス＋興奮または発汗'},
+         {q:'Ocular clonus and agitation or diaphoresis',j:'眼クローヌス＋興奮または発汗'},
+         {q:'Tremor and hyperreflexia',j:'振戦＋反射亢進'},
+         {q:'Hypertonia and temperature >38°C and ocular clonus or',j:'筋緊張亢進＋体温38℃超＋眼クローヌスまたは誘発クローヌス'}],
+  rulenote:'Hunter基準：セロトニン作動薬の存在下で上記5項のいずれかを満たす。引用はSamartzis 2013（Case Rep Psychiatry）の表1に再掲されたHunter基準（原著 Dunkley 2003, QJM 96:635-642）から。Sternbach基準は精神状態変化・興奮・ミオクローヌス・反射亢進・発汗・悪寒戦慄・振戦・下痢・協調運動障害・発熱の10所見のうち3つ以上'},
+ {n:'悪性症候群（NMS）',f:['hyperthermia','rigidity','cnsdep','agitation','tachycardia','hypertension','diaphoresis','secretions','tachypnea','ck'],
+  agents:'抗精神病薬に対する特異体質反応（Berman 2011）',src:['BERMAN-2011','TSE-2015'],
+  rules:[{q:'NMS has classically been characterized by the presence of the triad of fever,',j:'古典的には発熱・筋強剛・意識変容の三徴'},
+         {q:'muscle rigidity, and altered mental status',j:'（同上）筋強剛と意識変容'},
+         {q:'labile blood pressure, tachypnea, tachycardia, sialorrhea,',j:'自律神経不安定：血圧変動、頻呼吸、頻脈、流涎'},
+         {q:'include elevated creatinine phosphokinase (CPK) due to rhabdomyolysis',j:'横紋筋融解によるCPK上昇'},
+         {q:'most groups consider muscle rigidity and hyperthermia as cardinal symptoms',j:'多くの基準で筋強剛と高体温が中心症状（Tse 2015）'}],
+  rulenote:'白血球増多はLevenson基準の小項目として知られるが、ここで引用したBerman 2011の本文では確認できなかったため所見セットに入れていない（所見としては選択できる）'},
+ {n:'幻覚',f:['agitation'],
+  agents:'ペヨーテ、シロシビンキノコ、LSD、PCP（CDC）',src:['CDC-TOXCHART'],note:'CDCの表では所見は失見当識・幻覚・パニックのみで、バイタルの記載はない'},
+ {n:'鎮静・催眠薬の離脱',f:['agitation','seizure','hypertension','tachycardia','clonus'],
+  agents:'アルコール、バクロフェン、バルビツール酸、ベンゾジアゼピン、GHB（MSD）',src:['MSD-TOXTABLE'],note:'中毒ではなく離脱の症候群'},
+ {n:'オピオイド・大麻の離脱',f:['tachycardia','hypertension','mydriasis','diaphoresis','agitation','clonus','diarrhea','vomiting','secretions'],
+  agents:'オピオイド、大麻（MSD）',src:['MSD-TOXTABLE'],note:'中毒ではなく離脱の症候群'}
+];
+const EXSRC={'HUNTER-2003':{citation:'Hunter基準（Dunkley EJC, et al. The Hunter Serotonin Toxicity Criteria. QJM 2003;96:635-642, PMID 12925718）。引用文は Samartzis L, et al. Case Rep Psychiatry 2013;2013:617251 の表1に再掲されたもの',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC3603624/table/tab1',note:'二次出典からの逐語引用（2026-12-17閲覧）。原著QJMの本文とは未照合'},
+ 'STERNBACH-1991':{citation:'Sternbach基準（Samartzis L, et al. Case Rep Psychiatry 2013;2013:617251 の表1に再掲）',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC3603624/table/tab1',note:'二次出典（2026-12-17閲覧）。原著 Sternbach H. Am J Psychiatry 1991 とは未照合'},
+ 'BERMAN-2011':{citation:'Berman BD. Neuroleptic Malignant Syndrome: A Review for Neurohospitalists. Neurohospitalist 2011;1(1):41-47. PMID 23983836',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC3726098',note:'本文からの逐語引用（2026-12-17閲覧）'},
+ 'TSE-2015':{citation:'Tse L, et al. Neuroleptic Malignant Syndrome: A Review from a Clinically Oriented Perspective. Curr Neuropharmacol 2015;13(3):395-406. PMID 26411967',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC4812801',note:'本文からの逐語引用（2026-12-17閲覧）'},
+ 'MSD-TOXTABLE':{citation:'MSDマニュアル プロフェッショナル版「主な中毒症候群（Common Toxic Syndromes）」表',url:'https://www.msdmanuals.com/professional/multimedia/table/common-toxic-syndromes',note:'所見セットは本表の記載の要約。逐語引用は取得できなかった（2026-12-17閲覧）'},
+ 'CDC-TOXCHART':{citation:'CDC/ATSDR Toxidromes Chart（Toxic Substances & Public Health eラーニング）',url:'https://www.cdc.gov/nceh/hsb/elearning/toi/Mod6/Toxidromes_Chart-508.pdf',note:'所見セットは本表の記載の要約。逐語引用は取得できなかった（2026-12-17閲覧）'}};
+let FIDX=[],sel=new Set(),view='name';
+function buildFind(){
+  FIDX=IDX.map(it=>{
+    const hits={};
+    const nf=(it.s.toxidrome&&it.s.toxidrome.findings)||[];
+    const norm={};
+    for(const f of nf){if(!f||!f.code||!FBY[f.code])continue;
+      (norm[f.code]=norm[f.code]||[]).push({ja:f.ja||'',quote:f.quote||'',source_id:f.source_id,class_level:f.class_level,route:f.route,prominence:f.prominence,norm:true})}
+    const fs=(it.s.toxidrome&&it.s.toxidrome.features)||[];
+    for(const f of fs){
+      const ja=[f.feature_ja,f.ja].filter(Boolean).join(' '),en=f.quote||'';
+      for(const g of FIND)for(const o of g.o){
+        let m=null,neg=false;
+        const mj=ja.match(o.ja);
+        if(mj){const tail=ja.slice(mj.index+mj[0].length,mj.index+mj[0].length+12);if(NEGJA.test(tail))neg=true;else m=ja}
+        if(!m){const me=en.match(o.en);if(me){const head=en.slice(Math.max(0,me.index-24),me.index);if(NEGEN.test(head))neg=true;else m=en}}
+        if(m&&!neg){(hits[o.c]=hits[o.c]||[]).push({ja:f.feature_ja||f.ja||'',quote:f.quote||'',source_id:f.source_id,class_level:f.class_level})}
+      }
+    }
+    for(const c in norm)hits[c]=norm[c];
+    const fst=(it.s.toxidrome&&(it.s.toxidrome.features_status||it.s.toxidrome.findings_status))||'';
+    return {s:it.s,hits,fst,n:Object.keys(hits).length};
+  }).filter(x=>x.n);
+}
+function renderPresets(){
+  $('#fpre').innerHTML='<span class="info">よく使う組み合わせ（出典の所見セットをそのまま選びます）：</span>'+
+    TOXDEF.filter(t=>!/離脱/.test(t.n)).map((t,i)=>`<button type="button" data-p="${i}">${esc(t.n)}</button>`).join('');
+}
+function renderFindUI(){
+  const nf=IDX.filter(it=>((it.s.toxidrome&&it.s.toxidrome.features)||[]).length).length;
+  $('#fnote').innerHTML=`観察された所見を選ぶと、<b>DBの臨床所見の記載にその所見が書かれている物質</b>を挙げます。出典の原文と和訳の文字列照合で、推測は入れていません（否定表現＝「〜はみられない」等は除外）。根拠の引用は各物質の「根拠」で開いて確認してください。<br>臨床所見の記載がある物質は${DB.substances.length}件中${nf}件、うち所見が1つ以上対応したのは${FIDX.length}件です。記載のない物質は、所見が合っていてもここには出ません。古典的トキシドロームの所見セットはMSD表とCDC表（いずれも要約）、セロトニン症候群はHunter基準、悪性症候群はBerman 2011のレビューに基づきます。`;
+  $('#fsel').innerHTML=FIND.map(g=>`<div class="fg"><h4>${esc(g.g)}</h4><div class="opts">${g.o.map(o=>`<button type="button" data-f="${esc(o.c)}" aria-pressed="${sel.has(o.c)}">${esc(o.l)}<span class="info"> ${FIDX.filter(x=>x.hits[o.c]).length}</span></button>`).join('')}</div></div>`).join('');
+}
+function runFind(){
+  for(const b of $('#fsel').querySelectorAll('button'))b.setAttribute('aria-pressed',sel.has(b.dataset.f));
+  const S=[...sel];
+  if(!S.length){$('#ftox').innerHTML='';$('#fres').innerHTML='';$('#fcount').textContent='所見を選んでください。';return}
+  const all=$('#fall').checked;
+  // トキシドローム
+  const tl=TOXDEF.map(t=>{const hit=S.filter(c=>t.f.includes(c)),miss=S.filter(c=>!t.f.includes(c));return {t,hit,miss}})
+    .filter(x=>x.hit.length).sort((a,b)=>b.hit.length-a.hit.length||a.miss.length-b.miss.length);
+  $('#ftox').innerHTML=tl.length?'<div class="sub">選んだ所見を含むトキシドローム（出典の表に基づく）</div>'+tl.map(({t,hit,miss})=>
+    `<div class="tox"><div class="rn">${esc(t.n)}　<span class="info">選択${S.length}件中${hit.length}件が一致</span></div>
+     <div class="tags">${t.f.map(c=>`<span class="chip ${sel.has(c)?'hit':(S.length?'miss':'')}">${esc(FBY[c]?FBY[c].l:c)}</span>`).join('')}</div>
+     ${miss.length?`<div class="note">この症候群の表に載っていない選択所見: ${miss.map(c=>esc(FBY[c].l)).join('、')}</div>`:''}
+     <div class="re" style="margin-top:6px">原因となる薬毒物（出典の記載）: ${esc(t.agents)}</div>
+     ${t.rules?`<details class="ev" open><summary>診断基準の記載（出典の原文）</summary>${t.rules.map(x=>`<div class="qc"><div class="ja">${esc(x.j)}</div><blockquote>${esc(x.q)}</blockquote></div>`).join('')}${t.rulenote?`<div class="note">${esc(t.rulenote)}</div>`:''}</details>`:''}
+     ${t.note?`<div class="note">${esc(t.note)}</div>`:''}
+     <div class="tags">${t.src.map(id=>`<a class="src" href="${esc(EXSRC[id].url)}" target="_blank" rel="noopener" title="${esc(EXSRC[id].citation)}">${esc(id)}</a>`).join(' ')}${t.rules?'<span class="chip st">所見セットは出典の診断基準から（引用は上記）</span>':'<span class="chip st">所見セットは上記表の要約（逐語引用は未取得）</span>'}</div></div>`).join(''):'';
+  // 物質
+  const freq={};for(const c of S)freq[c]=FIDX.filter(x=>x.hits[c]).length||1;
+  let r=FIDX.map(x=>{const h=S.filter(c=>x.hits[c]);const w=h.reduce((a,c)=>a+1/Math.log2(freq[c]+2),0);return {x,h,w}}).filter(o=>all?o.h.length===S.length:o.h.length);
+  r=r.filter(o=>cat==='すべて'||(o.x.s.category||[]).includes(cat));
+  r.sort((a,b)=>b.h.length-a.h.length||b.w-a.w||String(a.x.s.name_ja).localeCompare(b.x.s.name_ja,'ja'));
+  $('#fcount').textContent=`${r.length}件${all?'（選んだ所見をすべて満たす）':'（1つ以上一致）'}${cat==='すべて'?'':'・'+cat}`;
+  $('#fres').innerHTML=r.slice(0,200).map(({x,h})=>{
+    const ev=h.map(c=>{const q=x.hits[c][0];return `<div class="qc"><div class="pop">${esc(FBY[c].l)}</div><div class="ja">${esc(q.ja)}</div>${q.quote?`<blockquote>${esc(q.quote)}</blockquote>`:''}<div class="tags">${q.route?`<span class="chip">経路: ${esc(q.route)}</span>`:''}${q.prominence?`<span class="chip">${esc(q.prominence)}</span>`:''}${q.class_level?`<span class="chip st">薬効群の記載: ${esc(q.class_level)}</span>`:''}${q.norm?'<span class="chip">DBの所見欄</span>':'<span class="chip">記載文との照合</span>'}${srcLink(q.source_id)}</div></div>`}).join('');
+    return `<li><a href="#${esc(hashOf(x.s.id))}"><div class="rn">${esc(x.s.name_ja)}</div><div class="re">${esc(x.s.name_en||'')}　${(x.s.category||[]).map(esc).join('・')}</div><div class="why">一致 ${h.length}/${S.length}：${h.map(c=>`${esc(FBY[c].l)}<span class="info">（該当${freq[c]}物質）</span>`).join('、')}</div></a><details class="ev"><summary>根拠（DBの臨床所見の記載）</summary>${ev}${x.fst?`<div class="note">所見の位置づけ: ${esc(x.fst)}</div>`:''}</details></li>`}).join('')
+    +(r.length>200?'<li class="info">上位200件のみ表示。所見を足して絞り込んでください。</li>':'');
+}
+function setView(v){
+  view=v;
+  for(const b of $('#tabs').children)b.setAttribute('aria-pressed',b.dataset.v===v);
+  $('#f').style.display=v==='name'?'':'none';
+  if(cur)return;
+  $('#list').style.display=v==='name'?'block':'none';
+  $('#find').style.display=v==='find'?'block':'none';
+}
+function route(){
+  const h=decodeURIComponent(location.hash.slice(1));
+  if(h.startsWith('s-')){const id=Object.keys(BY).find(k=>hashOf(k)===h);if(id){detail(BY[id]);return}}
+  if(h.startsWith('src-')||h.startsWith('sec-'))return;
+  showList();
+}
+$('#f').addEventListener('submit',e=>{e.preventDefault();$('#q').blur()});
+$('#q').addEventListener('input',()=>{if(cur){history.pushState(null,'',location.pathname+location.search);showList()}search();try{localStorage.setItem('toxq',$('#q').value)}catch(e){}});
+$('#clr').addEventListener('click',()=>{$('#q').value='';search();$('#q').focus()});
+$('#cats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;for(const x of $('#cats').children)x.setAttribute('aria-pressed',x.dataset.c===cat);if(cur){history.pushState(null,'',location.pathname+location.search);showList()}search()});
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-pkg]');if(!b)return;PKGSEL[b.dataset.pkg]=+b.dataset.i;if(cur)detail(BY[cur]);else search()});
+$('#det').addEventListener('click',e=>{const a=e.target.closest('a[href^="#src-"],a[href^="#sec-"]');if(!a)return;e.preventDefault();const t=document.getElementById(a.getAttribute('href').slice(1));if(t){t.scrollIntoView({behavior:'smooth',block:'start'});if(a.dataset.src){document.querySelectorAll('ol.srcs li').forEach(l=>l.style.background='');t.style.background='var(--accbg)'}}});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(cur){history.pushState(null,'',location.pathname+location.search);showList()}setView(b.dataset.v);if(b.dataset.v==='find')runFind()});
+$('#fsel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=b.dataset.f;if(sel.has(c))sel.delete(c);else{sel.add(c);const g=FIND.find(g=>g.o.some(o=>o.c===c));if(g&&['瞳孔','体温','心拍','血圧'].includes(g.g))for(const o of g.o)if(o.c!==c)sel.delete(o.c)}runFind()});
+$('#fclr').addEventListener('click',()=>{sel.clear();runFind()});
+$('#fpre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=TOXDEF.filter(t=>!/離脱/.test(t.n))[+b.dataset.p];sel=new Set(t.f.filter(c=>FBY[c]));runFind();$('#fsel').scrollIntoView({behavior:'smooth',block:'start'})});
+$('#fall').addEventListener('change',runFind);
+window.addEventListener('hashchange',route);
+let ENCBUF=null;
+async function fetchEnc(){
+  if(ENCBUF)return ENCBUF;
+  const res=await fetch('substances.enc');
+  if(!res.ok)throw new Error('\u30c7\u30fc\u30bf\u3092\u8aad\u307f\u8fbc\u3081\u307e\u305b\u3093 (HTTP '+res.status+')');
+  const len=+res.headers.get('Content-Length')||0,rd=res.body.getReader(),parts=[];let got=0;
+  const st=$('#gerr');
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;
+    if(st)st.textContent=`\u8aad\u307f\u8fbc\u307f\u4e2d\u2026 ${(got/1024).toFixed(0)} KB${len?` / ${(len/1024).toFixed(0)} KB`:''}`}
+  const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
+  if(new TextDecoder().decode(buf.slice(0,6))!=='TOXDB1')throw new Error('\u30c7\u30fc\u30bf\u306e\u5f62\u5f0f\u304c\u9055\u3044\u307e\u3059');
+  ENCBUF=buf;return buf;
+}
+async function decryptDB(pw){
+  const buf=await fetchEnc();
+  const salt=buf.slice(6,22),iv=buf.slice(22,34),ct=buf.slice(34);
+  if(!(window.crypto&&crypto.subtle))throw new Error('\u3053\u306e\u30d6\u30e9\u30a6\u30b6\u3067\u306f\u5fa9\u53f7\u3067\u304d\u307e\u305b\u3093\uff08crypto.subtle \u304c\u4f7f\u3048\u307e\u305b\u3093\uff09');
+  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+  let plain;
+  try{plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ct)}
+  catch(e){const er=new Error('\u30d1\u30b9\u30ef\u30fc\u30c9\u304c\u9055\u3044\u307e\u3059');er.badpw=true;throw er}
+  let txt;
+  if(typeof DecompressionStream==='function'){
+    txt=await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  }else{throw new Error('\u3053\u306e\u30d6\u30e9\u30a6\u30b6\u3067\u306f\u89e3\u51cd\u3067\u304d\u307e\u305b\u3093\uff08DecompressionStream \u304c\u4f7f\u3048\u307e\u305b\u3093\uff09');}
+  return JSON.parse(txt);
+}
+function startApp(){
+  $('#gate').hidden=true;
+  build();buildFind();renderFindUI();renderPresets();setView(view);
+  try{const v=localStorage.getItem('toxq');if(v&&!location.hash)$('#q').value=v}catch(e){}
+  search();route();
+}
+async function unlock(pw,remember,silent){
+  const btn=$('#gok'),err=$('#gerr');
+  if(btn)btn.disabled=true;
+  if(err)err.textContent='\u5fa9\u53f7\u3057\u3066\u3044\u307e\u3059\u2026';
+  try{
+    DB=await decryptDB(pw);
+    try{if(remember)localStorage.setItem('toxpw',pw);else localStorage.removeItem('toxpw')}catch(e){}
+    if(err)err.textContent='';
+    startApp();return true;
+  }catch(e){
+    if(e.badpw&&silent){try{localStorage.removeItem('toxpw')}catch(_){}}
+    if(err)err.textContent=silent&&e.badpw?'\u8a18\u61b6\u3055\u308c\u3066\u3044\u305f\u30d1\u30b9\u30ef\u30fc\u30c9\u3067\u306f\u958b\u3051\u307e\u305b\u3093\u3067\u3057\u305f\u3002\u5165\u529b\u3057\u3066\u304f\u3060\u3055\u3044\u3002':e.message;
+    return false;
+  }finally{if(btn)btn.disabled=false}
+}
+$('#gform').addEventListener('submit',e=>{e.preventDefault();const pw=$('#gpw').value;if(!pw)return;unlock(pw,$('#grem').checked,false)});
+(async()=>{
+  let saved=null;try{saved=localStorage.getItem('toxpw')}catch(e){}
+  if(saved){$('#grem').checked=true;if(await unlock(saved,true,true))return}
+  $('#gpw').focus();
+})();
+}
+</script>
+</body>
+</html>
